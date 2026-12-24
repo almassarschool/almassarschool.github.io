@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المدرسة الابتدائية الخاصة المسار</title>
+<style>
+body{font-family:system-ui;background:#eff6ff;color:#0f2a5c;margin:0;padding:16px}
+.card{max-width:700px;margin:16px auto;background:#fff;padding:18px;border-radius:16px}
+.head{text-align:center}
+.logo{width:170px;height:170px;object-fit:contain}
+h1{color:#0b4fa3;font-size:24px}
+h2,h3{color:#0b4fa3}
+input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;box-sizing:border-box}
+button{background:#0b6fd6;color:#fff;font-weight:bold;border:0}
+.wa{background:#25d366}.mail{background:#7c3aed}.grey{background:#64748b}.red{background:#b91c1c}.green{background:#15803d}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.student,.item{background:#eef4ff;padding:12px;border-radius:12px;margin:8px 0;cursor:pointer}
+.months{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.month{background:#b91c1c}
+.paid{background:#15803d!important;color:#fff}
+.partial{background:#ca8a04!important;color:#fff}
+small{color:#475569}
+#msg{color:#dc2626;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#eef4ff;border-radius:12px;padding:12px;text-align:center}
+.stat b{font-size:20px;display:block}
+#receipt{display:none;background:#fff;color:#000;padding:20px;border:1px solid #ccc;border-radius:12px;margin:12px 0;text-align:center}
+#receipt img{width:150px;height:150px;object-fit:contain}
+@media print{body>*{display:none}#receipt{display:block!important}}
+</style>
+</head>
+<body>
+<div class="card" id="loginBox">
+<div class="head">
+<img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="">
+<h1>المدرسة الابتدائية الخاصة المسار</h1>
+</div>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="pass" type="password" placeholder="كلمة المرور">
+<button id="loginBtn">تسجيل الدخول</button>
+<p id="msg"></p>
+</div>
+<div class="card" id="app" style="display:none">
+<div class="head">
+<img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="">
+<h1>المدرسة الابتدائية الخاصة المسار</h1>
+</div>
+<p id="who"></p>
+<div class="stats" id="totals"></div>
+<div id="receipt"></div>
+<h2>إضافة تلميذ</h2>
+<div class="row"><input id="fn" placeholder="اسم التلميذ"><input id="ln" placeholder="لقب التلميذ"></div>
+<div class="row">
+<select id="level">
+<option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+<option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+</select>
+<input id="fee" type="number" placeholder="المبلغ الشهري">
+</div>
+<input id="pname" placeholder="اسم الولي">
+<div class="row">
+<input id="pphone" type="tel" placeholder="رقم هاتف الولي">
+<input id="pemail" type="email" placeholder="بريد الولي الإلكتروني (إن وُجد)">
+</div>
+<button id="addBtn">إضافة التلميذ</button>
+<h2>التلاميذ</h2>
+<div class="row">
+<input id="search" placeholder="ابحث بالاسم أو اللقب">
+<select id="filter">
+<option value="">جميع المستويات</option>
+<option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+<option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+</select>
+</div>
+<div id="list"></div>
+<div id="detail"></div>
+<h2>أرشيف التلاميذ المغادرين</h2>
+<div id="archive"></div>
+<h2>المصاريف</h2>
+<div class="row">
+<input id="expTitle" placeholder="بيان المصروف">
+<input id="expAmount" type="number" placeholder="المبلغ">
+</div>
+<input id="expDate" type="date">
+<button id="expBtn">إضافة مصروف</button>
+<div id="expenses"></div>
+<button class="grey" id="logoutBtn">تسجيل الخروج</button>
+</div>
+<script>
+window.onerror=function(e){document.getElementById("msg").textContent="خطأ: "+e;};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+function el(id){return document.getElementById(id);}
+if(!window.supabase){el("msg").textContent="لم يتم تحميل المكتبة، أعد فتح الصفحة";}
+var db=supabase.createClient("https://epffoujzgyczppaktbpf.supabase.co","sb_publishable_KTw6JVFYce6aunGUMdKXMw_jVcTIMZp");
+var YEAR="2026-2027";
+var LOGO="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg";
+var MONTHS=[[9,"سبتمبر"],[10,"أكتوبر"],[11,"نوفمبر"],[12,"ديسمبر"],[1,"جانفي"],[2,"فيفري"],[3,"مارس"],[4,"أفريل"],[5,"ماي"],[6,"جوان"]];
+var students=[],payments=[],charges=[],expenses=[],current=null,receiptText="",invoice=null;
+function sum(a,f){var s=0;a.forEach(function(x){s+=Number(f(x)||0);});return s;}
+function activeStudents(){return students.filter(function(s){return s.active!==false;});}
+function findStudent(id){return students.find(function(s){return s.id==id;});}
+async function doLogin(){
+el("msg").textContent="جارٍ تسجيل الدخول...";
+var r=await db.auth.signInWithPassword({email:el("email").value.trim(),password:el("pass").value});
+if(r.error){el("msg").textContent=r.error.message;return;}
+start(r.data.user);
+}
+async function start(user){
+if(!user)return;
+var r=await db.from("profiles").select("*").eq("id",user.id).single();
+if(!r.data){el("msg").textContent="ليست لديك صلاحية الدخول";return;}
+el("loginBox").style.display="none";
+el("app").style.display="block";
+el("who").textContent=user.email+" | "+r.data.role;
+el("expDate").value=new Date().toISOString().slice(0,10);
+await load();
+}
+async function load(){
+students=(await db.from("students").select("*").order("level").order("last_name").order("first_name")).data||[];
+payments=(await db.from("payments").select("*").eq("school_year",YEAR)).data||[];
+charges=(await db.from("charges").select("*").eq("school_year",YEAR)).data||[];
+expenses=(await db.from("expenses").select("*").order("spent_at",{ascending:false})).data||[];
+render();renderArchive();renderExpenses();renderTotals();
+if(current)detail(current);
+}
+function renderTotals(){
+var act=activeStudents();
+var ids=act.map(function(s){return s.id;});
+var inc=sum(payments.filter(function(p){return ids.indexOf(p.student_id)>=0;}),function(p){return p.amount_paid;})
++sum(charges.filter(function(c){return ids.indexOf(c.student_id)>=0;}),function(c){return c.amount_paid;});
+var due=sum(act,function(s){return s.monthly_fee*10;})
++sum(charges.filter(function(c){return ids.indexOf(c.student_id)>=0;}),function(c){return c.amount_due;})-inc;
+var out=sum(expenses,function(e){return e.amount;});
+el("totals").innerHTML=
+"<div class='stat'>مجموع المبالغ المدفوعة<b>"+inc+" دينار</b></div>"+
+"<div class='stat'>المستحق غير المدفوع<b>"+due+" دينار</b></div>"+
+"<div class='stat'>المصاريف<b>"+out+" دينار</b></div>"+
+"<div class='stat'>الباقي<b>"+(inc-out)+" دينار</b></div>";
+}
+function studentCard(s){
+var paid=sum(payments.filter(function(p){return p.student_id==s.id;}),function(p){return p.amount_paid;})
++sum(charges.filter(function(c){return c.student_id==s.id;}),function(c){return c.amount_paid;});
+var h="<div class='student' data-id='"+s.id+"'><b>"+s.last_name+" "+s.first_name+"</b> | "+s.level+"<br>";
+h+="<small>المبلغ الشهري: "+s.monthly_fee+" دينار | مجموع ما دُفع: "+paid+" دينار";
+if(s.parent_name)h+="<br>الولي: "+s.parent_name;
+if(s.parent_phone)h+=" | "+s.parent_phone;
+h+="</small></div>";
+return h;
+}
+function bindCards(box){
+box.querySelectorAll(".student").forEach(function(d){
+d.onclick=function(){detail(d.getAttribute("data-id"));};
+});
+}
+function render(){
+var q=el("search").value.trim();
+var f=el("filter").value;
+var rows=activeStudents().filter(function(s){
+return (!f||s.level==f)&&(!q||(s.first_name+" "+s.last_name).indexOf(q)>=0);
+});
+el("list").innerHTML=rows.map(studentCard).join("")||"<p>لا يوجد أي تلميذ</p>";
+bindCards(el("list"));
+}
+function renderArchive(){
+var old=students.filter(function(s){return s.active===false;});
+el("archive").innerHTML=old.map(studentCard).join("")||"<p>الأرشيف فارغ</p>";
+bindCards(el("archive"));
+}
+async function addStudent(){
+if(!el("fn").value.trim()||!el("ln").value.trim()||!el("fee").value){alert("املأ اسم التلميذ ولقبه والمبلغ الشهري");return;}
+var r=await db.from("students").insert({
+first_name:el("fn").value.trim(),
+last_name:el("ln").value.trim(),
+level:el("level").value,
+monthly_fee:Number(el("fee").value),
+parent_name:el("pname").value.trim()||null,
+parent_phone:el("pphone").value.trim()||null,
+parent_email:el("pemail").value.trim()||null
+});
+if(r.error){alert(r.error.message);return;}
+["fn","ln","fee","pname","pphone","pemail"].forEach(function(i){el(i).value="";});
+await load();
+}
+function debt(s){
+var lines=[],total=0;
+MONTHS.forEach(function(mn){
+var p=payments.find(function(x){return x.student_id==s.id&&x.month==mn[0];});
+var rest=Number(s.monthly_fee)-(p?Number(p.amount_paid):0);
+if(rest>0){lines.push("شهر "+mn[1]+": "+rest+" دينار");total+=rest;}
+});
+charges.filter(function(c){return c.student_id==s.id;}).forEach(function(c){
+var rest=Number(c.amount_due)-Number(c.amount_paid);
+if(rest>0){lines.push(c.kind+": "+rest+" دينار");total+=rest;}
+});
+return {lines:lines,total:total};
+}
+function detail(id){
+current=id;
+var s=findStudent(id);
+if(!s)return;
+var d=debt(s);
+var h="<h2>"+s.last_name+" "+s.first_name+" | "+s.level+(s.active===false?" (في الأرشيف)":"")+"</h2>";
+h+="<h3>معلومات الولي</h3>";
+h+="<input id='epname' placeholder='اسم الولي' value='"+(s.parent_name||"")+"'>";
+h+="<div class='row'><input id='epphone' type='tel' placeholder='رقم هاتف الولي' value='"+(s.parent_phone||"")+"'>";
+h+="<input id='epemail' type='email' placeholder='بريد الولي الإلكتروني (إن وُجد)' value='"+(s.parent_email||"")+"'></div>";
+h+="<button id='saveParentBtn'>حفظ معلومات الولي</button>";
+h+="<h3>المبلغ المتبقي المستحق: "+d.total+" دينار</h3>";
+h+=d.lines.length?"<div class='item'>"+d.lines.join("<br>")+"</div>":"<p>لا يوجد أي مبلغ مستحق، فقد دُفع كل شيء</p>";
+h+="<div class='row'><button class='wa' id='debtWaBtn'>إرسال المستحقات عبر WhatsApp</button>";
+h+="<button class='mail' id='debtMailBtn'>إرسال المستحقات بالبريد الإلكتروني</button></div>";
+h+="<h3>دفع الأشهر</h3><div class='months'>";
+MONTHS.forEach(function(mn){
+var p=payments.find(function(x){return x.student_id==id&&x.month==mn[0];});
+var paid=p?Number(p.amount_paid):0;
+var cls=paid>=s.monthly_fee?"paid":(paid>0?"partial":"");
+h+="<button class='month "+cls+"' data-month='"+mn[0]+"' data-name='"+mn[1]+"'>"+mn[1]+"<br>"+paid+" / "+s.monthly_fee+" دينار</button>";
+});
+h+="</div><h3>مبالغ أخرى</h3>";
+var my=charges.filter(function(c){return c.student_id==id;});
+if(my.length){
+my.forEach(function(c){
+var cls=Number(c.amount_paid)>=Number(c.amount_due)?"paid":(Number(c.amount_paid)>0?"partial":"");
+h+="<div class='item "+cls+"' data-charge='"+c.id+"'><b>"+c.kind+"</b>: "+c.amount_paid+" / "+c.amount_due+" دينار<br><small>انقر لتسجيل الدفع</small></div>";
+});
+}else{
+h+="<p>لا توجد مبالغ أخرى</p>";
+}
+h+="<div class='row'><select id='kind'><option>الترسيم</option><option>الميدعة</option><option>الأدوات</option><option>الكتب</option><option>الحفلة</option></select>";
+h+="<input id='kindAmount' type='number' placeholder='المبلغ'></div>";
+h+="<button id='addChargeBtn'>إضافة المبلغ إلى هذا التلميذ</button>";
+if(s.active===false){
+h+="<button id='restoreBtn'>إعادة التلميذ من الأرشيف</button>";
+}else{
+h+="<button class='red' id='archiveBtn'>نقل التلميذ إلى أرشيف المغادرين</button>";
+}
+el("detail").innerHTML=h;
+el("saveParentBtn").onclick=saveParent;
+el("debtWaBtn").onclick=sendDebtWA;
+el("debtMailBtn").onclick=sendDebtMail;
+el("addChargeBtn").onclick=addCharge;
+if(el("restoreBtn"))el("restoreBtn").onclick=function(){setActive(true);};
+if(el("archiveBtn"))el("archiveBtn").onclick=function(){setActive(false);};
+el("detail").querySelectorAll("[data-month]").forEach(function(b){
+b.onclick=function(){payMonth(Number(b.getAttribute("data-month")),b.getAttribute("data-name"));};
+});
+el("detail").querySelectorAll("[data-charge]").forEach(function(b){
+b.onclick=function(){payCharge(b.getAttribute("data-charge"));};
+});
+el("detail").scrollIntoView({behavior:"smooth"});
+}
+async function saveParent(){
+var r=await db.from("students").update({
+parent_name:el("epname").value.trim()||null,
+parent_phone:el("epphone").value.trim()||null,
+parent_email:el("epemail").value.trim()||null
+}).eq("id",current);
+if(r.error){alert(r.error.message);return;}
+alert("تم حفظ معلومات الولي");
+await load();
+}
+async function setActive(v){
+if(!confirm(v?"هل تريد إعادة التلميذ إلى القائمة؟":"هل تريد نقل التلميذ إلى أرشيف المغادرين؟"))return;
+var r=await db.from("students").update({active:v}).eq("id",current);
+if(r.error){alert(r.error.message);return;}
+await load();
+}
+function phoneIntl(p){
+var n=(p||"").replace(/\D/g,"");
+if(n.indexOf("00")==0)n=n.slice(2);
+if(n.length==8)n="216"+n;
+return n;
+}
+function debtMessage(s){
+var d=debt(s);
+var t="السلام عليكم "+(s.parent_name||"")+"\nالمدرسة الابتدائية الخاصة المسار\n";
+t+="التلميذ: "+s.last_name+" "+s.first_name+" ("+s.level+")\n";
+if(d.total>0){t+="المبالغ المتبقية المستحقة:\n"+d.lines.join("\n")+"\nالمجموع: "+d.total+" دينار";}
+else{t+="لا يوجد أي مبلغ مستحق، فالدفع كامل. شكرًا لكم.";}
+return t;
+}
+function sendDebtWA(){
+var s=findStudent(current);
+var n=phoneIntl(s.parent_phone);
+if(!n){alert("لا يوجد رقم هاتف للولي، املأه واحفظه أولًا");return;}
+window.open("https://wa.me/"+n+"?text="+encodeURIComponent(debtMessage(s)));
+}
+function sendDebtMail(){
+var s=findStudent(current);
+if(!s.parent_email){alert("لا يوجد بريد إلكتروني للولي، املأه واحفظه أولًا");return;}
+location.href="mailto:"+s.parent_email+"?subject="+encodeURIComponent("المدرسة الابتدائية الخاصة المسار - مستحقات "+s.last_name+" "+s.first_name)+"&body="+encodeURIComponent(debtMessage(s));
+}
+async function addCharge(){
+var amount=Number(el("kindAmount").value);
+if(!amount){alert("اكتب المبلغ");return;}
+var r=await db.from("charges").upsert({student_id:current,school_year:YEAR,kind:el("kind").value,amount_due:amount},{onConflict:"student_id,school_year,kind"});
+if(r.error){alert(r.error.message);return;}
+await load();
+}
+function showReceipt(s,label,amount){
+invoice={s:s,label:label,amount:amount,date:new Date().toLocaleDateString("fr-TN")};
+receiptText="فاتورة دفع - المدرسة الابتدائية الخاصة المسار\n";
+if(s.parent_name)receiptText+="الولي: "+s.parent_name+"\n";
+receiptText+="التلميذ: "+s.last_name+" "+s.first_name+" ("+s.level+")\n";
+receiptText+=label+": "+amount+" دينار\nالتاريخ: "+invoice.date;
+el("receipt").style.display="block";
+el("receipt").innerHTML="<img src='"+LOGO+"' alt=''>"+
+"<h2>المدرسة الابتدائية الخاصة المسار</h2><h3>فاتورة دفع</h3>"+
+(s.parent_name?"<p>الولي: <b>"+s.parent_name+"</b></p>":"")+
+"<p>التلميذ: <b>"+s.last_name+" "+s.first_name+"</b> ("+s.level+")</p>"+
+"<p>"+label+": <b>"+amount+" دينار</b></p><p>التاريخ: "+invoice.date+"</p>"+
+"<button class='green' id='downloadBtn'>تحميل الفاتورة</button>"+
+"<button class='wa' id='shareBtn'>مشاركة الفاتورة إلى الولي</button>"+
+"<button id='printBtn'>طباعة / حفظ PDF</button>"+
+"<button class='mail' id='receiptMailBtn'>إرسال الفاتورة بالبريد الإلكتروني</button>";
+el("downloadBtn").onclick=downloadInvoice;
+el("shareBtn").onclick=shareInvoice;
+el("printBtn").onclick=function(){window.print();};
+el("receiptMailBtn").onclick=sendReceiptMail;
+el("receipt").scrollIntoView({behavior:"smooth"});
+}
+function makeInvoiceBlob(done){
+var c=document.createElement("canvas");
+c.width=900;c.height=1150;
+var x=c.getContext("2d");
+x.fillStyle="#ffffff";x.fillRect(0,0,900,1150);
+x.strokeStyle="#0b4fa3";x.lineWidth=6;x.strokeRect(25,25,850,1100);
+x.textAlign="center";x.fillStyle="#0b4fa3";
+var img=new Image();
+function draw(){
+x.font="bold 44px sans-serif";
+x.fillText("المدرسة الابتدائية الخاصة المسار",450,430);
+x.font="bold 40px sans-serif";x.fillStyle="#000000";
+x.fillText("فاتورة دفع",450,510);
+x.font="34px sans-serif";
+var y=610;
+if(invoice.s.parent_name){x.fillText("الولي: "+invoice.s.parent_name,450,y);y+=80;}
+x.fillText("التلميذ: "+invoice.s.last_name+" "+invoice.s.first_name,450,y);y+=80;
+x.fillText("المستوى: "+invoice.s.level,450,y);y+=80;
+x.font="bold 40px sans-serif";x.fillStyle="#0b4fa3";
+x.fillText(invoice.label+": "+invoice.amount+" دينار",450,y);y+=90;
+x.font="32px sans-serif";x.fillStyle="#000000";
+x.fillText("التاريخ: "+invoice.date,450,y);
+c.toBlob(function(b){done(b);},"image/png");
+}
+img.onload=function(){x.drawImage(img,300,50,300,300);draw();};
+img.onerror=function(){draw();};
+img.src=LOGO;
+}
+function downloadInvoice(){
+makeInvoiceBlob(function(b){
+var a=document.createElement("a");
+a.href=URL.createObjectURL(b);
+a.download="فاتورة-"+invoice.s.last_name+"-"+invoice.s.first_name+".png";
+a.click();
+});
+}
+async function shareInvoice(){
+makeInvoiceBlob(async function(b){
+var f=new File([b],"فاتورة.png",{type:"image/png"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){
+try{await navigator.share({files:[f],title:"فاتورة دفع",text:receiptText});}catch(e){}
+}else{
+alert("المشاركة المباشرة غير متاحة في هذا المتصفح، حمّل الفاتورة ثم أرسلها إلى الولي");
+downloadInvoice();
+}
+});
+}
+function sendReceiptMail(){
+var s=findStudent(current);
+if(!s.parent_email){alert("لا يوجد بريد إلكتروني للولي");return;}
+location.href="mailto:"+s.parent_email+"?subject="+encodeURIComponent("فاتورة دفع - المدرسة الابتدائية الخاصة المسار")+"&body="+encodeURIComponent(receiptText);
+}
+async function payMonth(m,name){
+var s=findStudent(current);
+var p=payments.find(function(x){return x.student_id==current&&x.month==m;});
+var v=prompt("كم دُفع في شهر "+name+"؟",p?p.amount_paid:s.monthly_fee);
+if(v===null)return;
+var r=await db.from("payments").upsert({
+student_id:current,school_year:YEAR,month:m,amount_due:s.monthly_fee,
+amount_paid:Number(v)||0,
+paid_at:Number(v)>0?new Date().toISOString().slice(0,10):null
+},{onConflict:"student_id,school_year,month"});
+if(r.error){alert(r.error.message);return;}
+await load();
+if(Number(v)>0)showReceipt(s,"شهر "+name,Number(v));
+}
+async function payCharge(id){
+var s=findStudent(current);
+var c=charges.find(function(x){return x.id==id;});
+var v=prompt("كم دُفع في "+c.kind+"؟",c.amount_paid||c.amount_due);
+if(v===null)return;
+var r=await db.from("charges").update({
+amount_paid:Number(v)||0,
+paid_at:Number(v)>0?new Date().toISOString().slice(0,10):null
+}).eq("id",id);
+if(r.error){alert(r.error.message);return;}
+await load();
+if(Number(v)>0)showReceipt(s,c.kind,Number(v));
+}
+async function addExpense(){
+if(!el("expTitle").value.trim()||!el("expAmount").value){alert("اكتب بيان المصروف والمبلغ");return;}
+var r=await db.from("expenses").insert({title:el("expTitle").value.trim(),amount:Number(el("expAmount").value),spent_at:el("expDate").value});
+if(r.error){alert(r.error.message);return;}
+el("expTitle").value="";el("expAmount").value="";
+await load();
+}
+function renderExpenses(){
+el("expenses").innerHTML=expenses.map(function(e){
+return "<div class='item' data-exp='"+e.id+"'><b>"+e.title+"</b>: "+e.amount+" دينار<br><small>"+e.spent_at+" | انقر للحذف</small></div>";
+}).join("")||"<p>لا توجد مصاريف</p>";
+el("expenses").querySelectorAll("[data-exp]").forEach(function(d){
+d.onclick=function(){delExpense(d.getAttribute("data-exp"));};
+});
+}
+async function delExpense(id){
+if(!confirm("هل تريد حذف هذا المصروف؟"))return;
+await db.from("expenses").delete().eq("id",id);
+await load();
+}
+el("loginBtn").onclick=doLogin;
+el("addBtn").onclick=addStudent;
+el("expBtn").onclick=addExpense;
+el("search").oninput=render;
+el("filter").onchange=render;
+el("logoutBtn").onclick=async function(){await db.auth.signOut();location.reload();};
+db.auth.getUser().then(function(r){start(r.data.user);});
+</script>
+</body>
+</html>

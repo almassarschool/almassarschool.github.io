@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المدرسة الابتدائية الخاصة المسار</title>
+<style>
+body{font-family:system-ui;background:#eff6ff;color:#0f2a5c;margin:0;padding:16px}
+.card{max-width:700px;margin:16px auto;background:#fff;padding:18px;border-radius:16px;position:relative}
+.head{text-align:center}.logo{width:170px;height:170px;object-fit:contain}
+h1{color:#0b4fa3;font-size:24px}h2,h3{color:#0b4fa3}
+input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;box-sizing:border-box}
+button{background:#0b6fd6;color:#fff;font-weight:bold;border:0}
+.wa{background:#25d366}.mail{background:#7c3aed}.grey{background:#64748b}.red{background:#b91c1c}.green{background:#15803d}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.student,.item{background:#eef4ff;padding:12px;border-radius:12px;margin:8px 0;cursor:pointer}
+.months{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.month{background:#b91c1c}
+.paid{background:#15803d!important;color:#fff}.partial{background:#ca8a04!important;color:#fff}
+small{color:#475569}#msg{color:#dc2626;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#eef4ff;border-radius:12px;padding:12px;text-align:center}.stat b{font-size:20px;display:block}
+.year{background:#0b4fa3;color:#fff;border-radius:12px;padding:12px;text-align:center;font-weight:bold;font-size:20px;margin:10px 0}
+#receipt{display:none;background:#fff;color:#000;padding:20px;border:1px solid #ccc;border-radius:12px;margin:12px 0;text-align:center}
+#receipt img{width:150px;height:150px;object-fit:contain}
+#menuBtn{position:absolute;top:12px;left:12px;width:52px;height:52px;border-radius:50%;font-size:30px;line-height:1;padding:0;background:#0b4fa3;z-index:20}
+#menu{display:none;position:absolute;top:70px;left:12px;width:250px;background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:30;padding:8px}
+#menu button{background:#eef4ff;color:#0f2a5c;text-align:right;margin:4px 0}
+.panel{display:none;background:#f8fbff;border:1px solid #dbeafe;border-radius:14px;padding:14px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #cbd5e1;padding:8px;text-align:right}th{background:#0b4fa3;color:#fff}
+.plus{color:#15803d;font-weight:bold}.minus{color:#b91c1c;font-weight:bold}.totalRow{background:#eef4ff;font-weight:bold}
+@media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{display:block!important;position:absolute;top:0;left:0;right:0;border:0}#receipt button{display:none}}
+</style>
+</head>
+<body>
+<div class="card" id="loginBox">
+<div class="head">
+<img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="">
+<h1>المدرسة الابتدائية الخاصة المسار</h1>
+<div class="year">السنة الدراسية: 2026-2027</div>
+</div>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="pass" type="password" placeholder="كلمة المرور">
+<button id="loginBtn">تسجيل الدخول</button>
+<p id="msg"></p>
+</div>
+<div class="card" id="app" style="display:none">
+<button id="menuBtn">⋮</button>
+<div id="menu">
+<button data-go="addPanel">إضافة تلميذ جديد</button>
+<button data-go="studentsTitle">التلاميذ</button>
+<button data-go="expensesTitle">المصاريف</button>
+<button data-go="statementTitle">كشف الحساب</button>
+</div>
+<div class="head">
+<img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="">
+<h1>المدرسة الابتدائية الخاصة المسار</h1>
+<div class="year">السنة الدراسية: 2026-2027</div>
+</div>
+<p id="who"></p>
+<div class="stats" id="totals"></div>
+<div id="receipt"></div>
+<div class="panel" id="addPanel">
+<h2>إضافة تلميذ جديد</h2>
+<div class="row"><input id="fn" placeholder="اسم التلميذ"><input id="ln" placeholder="لقب التلميذ"></div>
+<div class="row">
+<select id="level">
+<option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+<option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+</select>
+<input id="fee" type="number" min="1" placeholder="المبلغ الشهري">
+</div>
+<input id="pname" placeholder="اسم الولي">
+<div class="row">
+<input id="pphone" type="tel" placeholder="رقم هاتف الولي">
+<input id="pemail" type="email" placeholder="بريد الولي الإلكتروني (إن وُجد)">
+</div>
+<button id="addBtn">إضافة التلميذ</button>
+</div>
+<h2 id="studentsTitle">التلاميذ</h2>
+<div class="row">
+<input id="search" placeholder="ابحث بالاسم أو اللقب">
+<select id="filter">
+<option value="">جميع المستويات</option>
+<option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+<option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+</select>
+</div>
+<div id="list"></div>
+<div id="detail"></div>
+<h2>أرشيف التلاميذ المغادرين</h2>
+<div id="archive"></div>
+<h2 id="expensesTitle">المصاريف</h2>
+<select id="expCat">
+<option>الكراء</option><option>رواتب الموظفين</option><option>الماء والكهرباء والإنترنت</option><option>مصاريف أخرى</option>
+</select>
+<input id="expTitle" placeholder="اذكر بالضبط ما هي المصاريف">
+<div class="row">
+<input id="expAmount" type="number" min="1" placeholder="المبلغ">
+<input id="expDate" type="date">
+</div>
+<button id="expBtn">إضافة المصاريف</button>
+<div id="expenses"></div>
+<h2 id="statementTitle">كشف الحساب: سجل المداخيل والمصاريف</h2>
+<div id="statement"></div>
+<button class="green" id="statementPdfBtn">تحميل كشف الحساب PDF</button>
+<button class="wa" id="statementShareBtn">إرسال كشف الحساب PDF</button>
+<button class="grey" id="logoutBtn">تسجيل الخروج</button>
+</div>

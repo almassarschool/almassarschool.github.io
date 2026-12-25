@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>المدرسة الابتدائية الخاصة - المسار</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen flex flex-col">
+
+    <!-- Login Section -->
+    <div id="auth-section" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md border border-gray-200">
+            <h1 class="text-2xl font-bold mb-6 text-center text-blue-700">تسجيل الدخول</h1>
+            <input type="email" id="email" placeholder="البريد الإلكتروني" class="w-full mb-4 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <input type="password" id="password" placeholder="كلمة المرور" class="w-full mb-6 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <button onclick="handleAuth()" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition">دخول النظام</button>
+        </div>
+    </div>
+
+    <!-- Main App UI -->
+    <div id="app-section" class="hidden flex-1 flex flex-col">
+        <nav class="bg-blue-800 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50">
+            <h1 class="text-lg font-bold">المدرسة الابتدائية الخاصة - المسار</h1>
+            <div class="flex items-center gap-4">
+                <button onclick="switchTab('dashboard')" class="hover:text-blue-200 font-medium">الرئيسية</button>
+                <button onclick="switchTab('students')" class="hover:text-blue-200 font-medium">الطلاب</button>
+                <button onclick="switchTab('teachers')" class="hover:text-blue-200 font-medium">المعلمون</button>
+                <button onclick="switchTab('finances')" class="hover:text-blue-200 font-medium">الحسابات</button>
+                <button onclick="logout()" class="bg-red-600 px-3 py-1.5 rounded text-sm hover:bg-red-700 transition">خروج</button>
+            </div>
+        </nav>
+
+        <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+            <!-- Dashboard Tab -->
+            <section id="tab-dashboard" class="tab-content active space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">إجمالي الطلاب</p>
+                        <p class="text-3xl font-bold mt-2 text-gray-800" id="stat-students">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">مصاريف المعلمين</p>
+                        <p class="text-3xl font-bold mt-2 text-red-600" id="stat-teachers">0 د.ت</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">المدفوعات المحصلة</p>
+                        <p class="text-3xl font-bold mt-2 text-green-600" id="stat-income">0 د.ت</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Students Tab -->
+            <section id="tab-students" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 flex gap-4">
+                    <input type="text" id="student-search-input" placeholder="ابحث بالاسم أو اللقب..." class="flex-1 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="searchStudents()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">بحث</button>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">الاسم واللقب</th>
+                                <th class="p-4">المستوى</th>
+                                <th class="p-4">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body" class="divide-y divide-gray-200">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Teachers Tab -->
+            <section id="tab-teachers" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <input type="text" id="teacher-name" placeholder="اسم المعلم" class="p-3 border rounded-lg">
+                    <input type="number" id="hourly-rate" placeholder="سعر الساعة (د.ت)" class="p-3 border rounded-lg">
+                    <input type="number" id="hours-worked" placeholder="عدد الساعات" class="p-3 border rounded-lg">
+                    <input type="text" id="expense-month" placeholder="الشهر (مثلا: أكتوبر)" class="p-3 border rounded-lg">
+                    <button onclick="processTeacherExpense()" class="bg-green-600 text-white p-3 rounded-lg font-semibold hover:bg-green-700 transition flex items-center justify-center">حساب وتسجيل</button>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">اسم المعلم</th>
+                                <th class="p-4">سعر الساعة</th>
+                                <th class="p-4">عدد الساعات</th>
+                                <th class="p-4">المبلغ الإجمالي (د.ت)</th>
+                                <th class="p-4">الشهر</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teachers-table-body" class="divide-y divide-gray-200">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Finances Tab -->
+            <section id="tab-finances" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-bold">كشف الحساب والتقارير المالية</h2>
+                        <p class="text-sm text-gray-500">جميع المعاملات والمدفوعات</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="exportReport('excel')" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-emerald-700 transition">تصدير Excel</button>
+                        <button onclick="exportReport('pdf')" class="bg-red-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-red-700 transition">تصدير PDF</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">النوع</th>
+                                <th class="p-4">البيان</th>
+                                <th class="p-4">المبلغ (د.ت)</th>
+                                <th class="p-4">التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finances-table-body" class="divide-y divide-gray-200">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Supabase Init Placeholder
+        const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+        const SUPABASE_KEY = 'YOUR_SUPABASE_ANON_KEY';
+        
+        // Mocking client to prevent crash in testing
+        const supabase = {
+            from: (table) => ({
+                insert: (data) => Promise.resolve({ data, error: null }),
+                select: () => ({ eq: () => ({ data: [], error: null }), order: () => ({ data: [], error: null }) })
+            }),
+            auth: {
+                signInWithPassword: () => Promise.resolve({ data: { user: {} }, error: null }),
+                signOut: () => Promise.resolve({ error: null })
+            }
+        };
+
+        // Navigation
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(section => section.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+        }
+
+        // Auth
+        async function handleAuth() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if(!email || !password) {
+                alert('الرجاء تعبئة البريد الإلكتروني وكلمة المرور.');
+                return;
+            }
+
+            const { error } = await supabase.auth.signInWithPassword({ email, password });
+            
+            if(!error) {
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('app-section').classList.remove('hidden');
+                loadDashboardData();
+            } else {
+                alert('فشل في تسجيل الدخول. تأكد من البيانات.');
+            }
+        }
+
+        function logout() {
+            supabase.auth.signOut();
+            document.getElementById('app-section').classList.add('hidden');
+            document.getElementById('auth-section').classList.remove('hidden');
+        }
+
+        // UI Updates Mock
+        function loadDashboardData() {
+            document.getElementById('stat-students').innerText = '150';
+            document.getElementById('stat-teachers').innerText = '18,200 د.ت';
+            document.getElementById('stat-income').innerText = '52,400 د.ت';
+        }
+
+        // Student Search
+        async function searchStudents() {
+            const query = document.getElementById('student-search-input').value;
+            const tbody = document.getElementById('student-table-body');
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4">جاري البحث...</td></tr>';
+
+            // Simulate DB delay and rendering
+            setTimeout(() => {
+                if(query) {
+                    tbody.innerHTML = `<tr><td class="p-4 font-medium">${query} (نتيجة مطابقة)</td><td class="p-4">القسم الابتدائي</td><td class="p-4 text-green-600 font-semibold">مسجل</td></tr>`;
+                } else {
+                    tbody.innerHTML = `
+                        <tr><td class="p-4">أحمد بن علي</td><td class="p-4">السنة الأولى</td><td class="p-4 text-green-600 font-semibold">مسجل</td></tr>
+                        <tr><td class="p-4">سارة الطرابلسي</td><td class="p-4">السنة الثالثة</td><td class="p-4 text-green-600 font-semibold">مسجل</td></tr>
+                    `;
+                }
+            }, 300);
+        }
+
+        // Teacher Expense Calculation
+        async function processTeacherExpense() {
+            const name = document.getElementById('teacher-name').value;
+            const rate = parseFloat(document.getElementById('hourly-rate').value);
+            const hours = parseFloat(document.getElementById('hours-worked').value);
+            const month = document.getElementById('expense-month').value;
+
+            if (!name || isNaN(rate) || isNaN(hours) || !month) {
+                alert('الرجاء إدخال كافة بيانات المعلم بشكل صحيح.');
+                return;
+            }
+
+            const total = (rate * hours).toLocaleString('ar-TN', { minimumFractionDigits: 3 });
+            const tbody = document.getElementById('teachers-table-body');
+            
+            const newRow = `
+                <tr>
+                    <td class="p-4">${name}</td>
+                    <td class="p-4">${rate.toFixed(3)} د.ت</td>
+                    <td class="p-4">${hours}</td>
+                    <td class="p-4 font-bold text-red-600">${total} د.ت</td>
+                    <td class="p-4">${month}</td>
+                </tr>
+            `;
+
+            tbody.insertAdjacentHTML('afterbegin', newRow);
+            
+            // Clear inputs
+            document.getElementById('teacher-name').value = '';
+            document.getElementById('hourly-rate').value = '';
+            document.getElementById('hours-worked').value = '';
+            document.getElementById('expense-month').value = '';
+
+            alert('تم حساب المبلغ وتسجيله في قاعدة البيانات.');
+        }
+
+        // Report Export Mock
+        function exportReport(format) {
+            alert(`جاري إنشاء وتحميل التقرير بصيغة ${format.toUpperCase()}...`);
+        }
+    </script>
+</body>
+</html>

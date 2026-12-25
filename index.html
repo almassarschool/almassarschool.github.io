@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المدرسة الابتدائية الخاصة - المسار</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 min-h-screen flex flex-col">
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="fixed inset-0 z-50 bg-gray-100 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-xl w-full max-w-md border border-gray-200">
+            <div class="text-center mb-6">
+                <img src="https://via.placeholder.com/100" alt="شعار المدرسة" class="mx-auto mb-2 rounded-full border">
+                <h1 class="text-2xl font-bold text-blue-700">تسجيل الدخول</h1>
+            </div>
+            <input type="email" id="email" placeholder="البريد الإلكتروني" class="w-full mb-4 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <input type="password" id="password" placeholder="كلمة المرور" class="w-full mb-6 p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+            <button onclick="handleAuth()" class="w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition">دخول النظام</button>
+        </div>
+    </div>
+
+    <!-- Main App UI -->
+    <div id="app-section" class="flex-1 flex flex-col">
+        <nav class="bg-blue-800 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-40">
+            <div class="flex items-center gap-3">
+                <img src="https://via.placeholder.com/40" alt="شعار المدرسة" class="rounded-full">
+                <h1 class="text-lg font-bold">المدرسة الابتدائية الخاصة - المسار</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="switchTab('dashboard')" class="hover:text-blue-200 font-medium">الرئيسية</button>
+                <button onclick="switchTab('students')" class="hover:text-blue-200 font-medium">الطلاب</button>
+                <button onclick="switchTab('teachers')" class="hover:text-blue-200 font-medium">المعلمون</button>
+                <button onclick="switchTab('finances')" class="hover:text-blue-200 font-medium">الحسابات</button>
+                <button onclick="logout()" class="bg-red-600 px-3 py-1.5 rounded text-sm hover:bg-red-700 transition">خروج</button>
+            </div>
+        </nav>
+
+        <main class="flex-1 p-6 max-w-7xl w-full mx-auto space-y-6">
+            <!-- Dashboard Tab -->
+            <section id="tab-dashboard" class="tab-content active space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">إجمالي الطلاب</p>
+                        <p class="text-3xl font-bold mt-2 text-gray-800" id="stat-students">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">مصاريف المعلمين</p>
+                        <p class="text-3xl font-bold mt-2 text-red-600" id="stat-teachers">0.000 د.ت</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                        <p class="text-gray-500 text-sm">المدفوعات المحصلة</p>
+                        <p class="text-3xl font-bold mt-2 text-green-600" id="stat-income">0.000 د.ت</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Students Tab -->
+            <section id="tab-students" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <input type="text" id="student-name-input" placeholder="اسم الطالب الكامل..." class="p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input type="text" id="student-class-input" placeholder="المستوى الدراسي..." class="p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="addStudent()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">إضافة طالب</button>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">الاسم واللقب</th>
+                                <th class="p-4">المستوى</th>
+                                <th class="p-4">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-table-body" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Teachers Tab -->
+            <section id="tab-teachers" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <input type="text" id="teacher-name" placeholder="اسم المعلم" class="p-3 border rounded-lg">
+                    <input type="number" id="hourly-rate" placeholder="سعر الساعة (د.ت)" class="p-3 border rounded-lg">
+                    <input type="number" id="hours-worked" placeholder="عدد الساعات" class="p-3 border rounded-lg">
+                    <input type="text" id="expense-month" placeholder="الشهر (مثلا: أكتوبر)" class="p-3 border rounded-lg">
+                    <button onclick="processTeacherExpense()" class="bg-green-600 text-white p-3 rounded-lg font-semibold hover:bg-green-700 transition flex items-center justify-center">حساب وتسجيل</button>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">اسم المعلم</th>
+                                <th class="p-4">سعر الساعة</th>
+                                <th class="p-4">عدد الساعات</th>
+                                <th class="p-4">المبلغ الإجمالي (د.ت)</th>
+                                <th class="p-4">الشهر</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teachers-table-body" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Finances Tab -->
+            <section id="tab-finances" class="tab-content space-y-6">
+                <div class="bg-white p-6 rounded-lg shadow border border-gray-200 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-bold">كشف الحساب والتقارير المالية</h2>
+                        <p class="text-sm text-gray-500">جميع المعاملات والمدفوعات</p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="exportExcel()" class="bg-emerald-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-emerald-700 transition">تصدير Excel</button>
+                        <button onclick="exportPDF()" class="bg-red-600 text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-red-700 transition">تصدير PDF</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <table class="w-full text-right border-collapse" id="finance-table">
+                        <thead class="bg-gray-100 border-b">
+                            <tr>
+                                <th class="p-4">النوع</th>
+                                <th class="p-4">البيان</th>
+                                <th class="p-4">المبلغ (د.ت)</th>
+                                <th class="p-4">التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finances-table-body" class="divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl max-w-md w-full shadow-2xl">
+            <div class="text-center mb-4 border-b pb-2">
+                <img src="https://via.placeholder.com/60" alt="شعار المدرسة" class="mx-auto mb-1 rounded-full">
+                <h2 class="text-xl font-bold">وصل استلام</h2>
+            </div>
+            <div id="receipt-content" class="space-y-2 mb-6 text-sm"></div>
+            <div class="flex justify-end gap-4 no-print">
+                <button onclick="window.print()" class="bg-blue-600 text-white px-4 py-2 rounded">طباعة</button>
+                <button onclick="closeReceipt()" class="bg-gray-400 text-white px-4 py-2 rounded">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let students = JSON.parse(localStorage.getItem('school_students')) || [];
+        let expenses = JSON.parse(localStorage.getItem('school_expenses')) || [];
+        let finance = JSON.parse(localStorage.getItem('school_finance')) || [];
+
+        function updateUI() {
+            renderStudents();
+            renderTeachers();
+            renderFinance();
+            updateDashboard();
+            localStorage.setItem('school_students', JSON.stringify(students));
+            localStorage.setItem('school_expenses', JSON.stringify(expenses));
+            localStorage.setItem('school_finance', JSON.stringify(finance));
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(section => section.classList.remove('active'));
+            document.getElementById('tab-' + tabId).classList.add('active');
+        }
+
+        function handleAuth() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            if(!email || !password) return alert('الرجاء تعبئة البيانات.');
+            document.getElementById('auth-section').classList.add('hidden');
+            updateUI();
+        }
+
+        function logout() {
+            document.getElementById('auth-section').classList.remove('hidden');
+        }
+
+        function updateDashboard() {
+            document.getElementById('stat-students').innerText = students.length;
+            const totalTeachers = expenses.reduce((sum, item) => sum + parseFloat(item.total), 0);
+            document.getElementById('stat-teachers').innerText = totalTeachers.toFixed(3) + ' د.ت';
+            const totalIncome = finance.reduce((sum, item) => sum + (item.type === 'إيراد' ? parseFloat(item.amount) : 0), 0);
+            document.getElementById('stat-income').innerText = totalIncome.toFixed(3) + ' د.ت';
+        }
+
+        function addStudent() {
+            const name = document.getElementById('student-name-input').value;
+            const stuClass = document.getElementById('student-class-input').value;
+            if(!name || !stuClass) return alert('الرجاء إدخال الاسم والمستوى');
+
+            students.push({ id: Date.now(), name, stuClass });
+            document.getElementById('student-name-input').value = '';
+            document.getElementById('student-class-input').value = '';
+
+            finance.push({
+                type: 'إيراد',
+                desc: `رسوم تسجيل: ${name}`,
+                amount: (150.000).toFixed(3),
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            updateUI();
+            alert('تمت إضافة الطالب وتسجيل الرسوم.');
+        }
+
+        function deleteStudent(index) {
+            students.splice(index, 1);
+            updateUI();
+        }
+
+        function renderStudents() {
+            const tbody = document.getElementById('student-table-body');
+            tbody.innerHTML = '';
+            students.forEach((s, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-4 font-medium">${s.name}</td>
+                        <td class="p-4">${s.stuClass}</td>
+                        <td class="p-4">
+                            <button onclick="issueReceipt('${s.name}', '${s.stuClass}')" class="text-blue-600 hover:underline mr-4">إصدار وصل</button>
+                            <button onclick="deleteStudent(${idx})" class="text-red-600 hover:underline">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function issueReceipt(name, stuClass) {
+            const content = document.getElementById('receipt-content');
+            const receiptId = 'REC-' + Math.floor(Math.random()*900000 + 100000);
+            const today = new Date().toISOString().split('T')[0];
+
+            content.innerHTML = `
+                <div class="border-b pb-2 mb-4">
+                    <p class="font-bold">المدرسة الابتدائية الخاصة - المسار</p>
+                    <p class="text-xs text-gray-500">التاريخ: ${today}</p>
+                </div>
+                <p><strong>رقم الوصل:</strong> ${receiptId}</p>
+                <p><strong>اسم الطالب:</strong> ${name}</p>
+                <p><strong>المستوى:</strong> ${stuClass}</p>
+                <p><strong>البيان:</strong> سداد الرسوم الشهرية</p>
+                <p class="text-lg font-bold mt-4 pt-2 border-t text-left">المبلغ: 150.000 د.ت</p>
+            `;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceipt() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        }
+
+        function processTeacherExpense() {
+            const name = document.getElementById('teacher-name').value;
+            const rate = parseFloat(document.getElementById('hourly-rate').value);
+            const hours = parseFloat(document.getElementById('hours-worked').value);
+            const month = document.getElementById('expense-month').value;
+
+            if (!name || isNaN(rate) || isNaN(hours) || !month) return alert('الرجاء إدخال كافة بيانات المعلم بشكل صحيح.');
+
+            const total = (rate * hours);
+            expenses.push({ name, rate, hours, total, month });
+            finance.push({
+                type: 'مصروف',
+                desc: `أتعاب المعلم: ${name} (${month})`,
+                amount: total.toFixed(3),
+                date: new Date().toISOString().split('T')[0]
+            });
+
+            document.getElementById('teacher-name').value = '';
+            document.getElementById('hourly-rate').value = '';
+            document.getElementById('hours-worked').value = '';
+            document.getElementById('expense-month').value = '';
+
+            updateUI();
+            alert('تم حساب المبلغ وتسجيله في المصاريف.');
+        }
+
+        function renderTeachers() {
+            const tbody = document.getElementById('teachers-table-body');
+            tbody.innerHTML = '';
+            expenses.forEach(e => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-4">${e.name}</td>
+                        <td class="p-4">${e.rate} د.ت</td>
+                        <td class="p-4">${e.hours}</td>
+                        <td class="p-4 font-bold text-red-600">${e.total.toFixed(3)} د.ت</td>
+                        <td class="p-4">${e.month}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderFinance() {
+            const tbody = document.getElementById('finances-table-body');
+            tbody.innerHTML = '';
+            finance.forEach(f => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-4"><span class="${f.type === 'إيراد' ? 'text-green-600' : 'text-red-600'} font-bold">${f.type}</span></td>
+                        <td class="p-4">${f.desc}</td>
+                        <td class="p-4">${f.amount} د.ت</td>
+                        <td class="p-4">${f.date}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        function exportExcel() {
+            const table = document.getElementById('finance-table');
+            const wb = XLSX.utils.table_to_book(table);
+            XLSX.writeFile(wb, 'تقرير_المالية_المدرسة.xlsx');
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            doc.setFont("helvetica", "bold");
+            doc.text("المدرسة الابتدائية الخاصة - المسار", 105, 20, { align: "center" });
+            doc.setFont("helvetica", "normal");
+            doc.text("كشف الحساب المالي", 105, 30, { align: "center" });
+
+            let y = 50;
+            finance.forEach(f => {
+                doc.text(`${f.date}: ${f.desc} - ${f.amount} د.ت (${f.type})`, 20, y);
+                y += 10;
+                if(y > 280) {
+                    doc.addPage();
+                    y = 20;
+                }
+            });
+            doc.save('تقرير_المالية.pdf');
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>

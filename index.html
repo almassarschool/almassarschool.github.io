@@ -1,0 +1,756 @@
+باش تكون الصورة واضحة، باش نعدلوا طريقة العرض متاع مصاريف معلمي السوايع في الجدول.
+بدل ما يظهر المجموع برك، باش يظهر اسم المعلم، عدد الساعات، سعر الساعة، والشهر، مع احتساب المبلغ الكلي.
+هذا الكود المحدّث:
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>المدرسة الابتدائية الخاصة المسار</title>
+<style>
+body { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; background: #eff6ff; color: #0f2a5c; margin: 0; padding: 16px; }
+.card { max-width: 700px; margin: 16px auto; background: #fff; padding: 18px; border-radius: 16px; position: relative; box-shadow: 0 6px 24px rgba(15, 42, 92, .08); }
+.head { text-align: center; }
+.logo { width: 170px; height: 170px; object-fit: contain; }
+h1 { color: #0b4fa3; font-size: 24px; margin: 8px 0; }
+h2, h3 { color: #0b4fa3; }
+input, select, button { width: 100%; padding: 13px; margin: 6px 0; border-radius: 10px; border: 1px solid #cbd5e1; font-size: 16px; box-sizing: border-box; }
+button { background: #0b6fd6; color: #fff; font-weight: bold; border: 0; cursor: pointer; }
+button:hover { opacity: .95; }
+.wa { background: #25d366; }
+.mail { background: #7c3aed; }
+.grey { background: #64748b; }
+.red { background: #b91c1c; }
+.green { background: #15803d; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 180px; }
+.student, .item { background: #eef4ff; padding: 12px; border-radius: 12px; margin: 8px 0; cursor: pointer; }
+.months { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.month { background: #b91c1c; }
+.paid { background: #15803d !important; color: #fff; }
+.partial { background: #ca8a04 !important; color: #fff; }
+small { color: #475569; }
+#msg { color: #dc2626; font-weight: bold; min-height: 22px; }
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat { background: #eef4ff; border-radius: 12px; padding: 12px; text-align: center; }
+.stat b { font-size: 20px; display: block; margin-top: 4px; }
+.year { background: #0b4fa3; color: #fff; border-radius: 12px; padding: 12px; text-align: center; font-weight: bold; font-size: 20px; margin: 10px 0; }
+#receipt { display: none; background: #fff; color: #000; padding: 20px; border: 1px solid #ccc; border-radius: 12px; margin: 12px 0; text-align: center; }
+#receipt img { width: 150px; height: 150px; object-fit: contain; }
+.receipt-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; color: #334155; border-top: 1px dashed #cbd5e1; border-bottom: 1px dashed #cbd5e1; padding: 8px 0; margin: 10px 0; }
+#menuBtn { position: absolute; top: 12px; left: 12px; width: 52px; height: 52px; border-radius: 50%; font-size: 30px; line-height: 1; padding: 0; background: #0b4fa3; z-index: 20; }
+#menu { display: none; position: absolute; top: 70px; left: 12px; width: 260px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); z-index: 30; padding: 8px; }
+#menu button { background: #eef4ff; color: #0f2a5c; text-align: right; margin: 4px 0; }
+.panel { display: none; background: #f8fbff; border: 1px solid #dbeafe; border-radius: 14px; padding: 14px; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: right; }
+th { background: #0b4fa3; color: #fff; }
+.plus { color: #15803d; font-weight: bold; }
+.minus { color: #b91c1c; font-weight: bold; }
+.totalRow { background: #eef4ff; font-weight: bold; }
+@media print { body * { visibility: hidden; } #receipt, #receipt * { visibility: visible; } #receipt { display: block !important; position: fixed; inset: 0; border: 0; } #receipt button { display: none; } }
+</style>
+</head>
+<body>
+<div class="card" id="loginBox">
+  <div class="head">
+    <img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="شعار المدرسة">
+    <h1>المدرسة الابتدائية الخاصة المسار</h1>
+    <div class="year">السنة الدراسية: 2026-2027</div>
+  </div>
+  <input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
+  <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+  <button id="loginBtn" type="button">تسجيل الدخول</button>
+  <p id="msg"></p>
+</div>
+
+<div class="card" id="app" style="display:none">
+  <button id="menuBtn" type="button" aria-label="القائمة">⋮</button>
+  <div id="menu">
+    <button type="button" data-go="addPanel">إضافة تلميذ جديد</button>
+    <button type="button" data-go="studentsTitle">قائمة التلاميذ</button>
+    <button type="button" data-go="expensesTitle">المصروفات</button>
+    <button type="button" data-go="statementTitle">كشف الحساب</button>
+    <button type="button" data-go="monthsTitle">حالة سداد الأشهر</button>
+    <button type="button" data-go="pdfAllBtn">تصدير PDF وExcel</button>
+  </div>
+  <div class="head">
+    <img class="logo" src="att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg" alt="شعار المدرسة">
+    <h1>المدرسة الابتدائية الخاصة المسار</h1>
+    <div class="year">السنة الدراسية: 2026-2027</div>
+  </div>
+  <p id="who"></p>
+  <div class="stats" id="totals"></div>
+  <div id="receipt"></div>
+
+  <div class="panel" id="addPanel">
+    <h2>إضافة تلميذ جديد</h2>
+    <div class="row">
+      <input id="fn" placeholder="الاسم الشخصي للتلميذ">
+      <input id="ln" placeholder="اللقب العائلي للتلميذ">
+    </div>
+    <div class="row">
+      <select id="level">
+        <option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+        <option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+      </select>
+      <input id="fee" type="number" min="1" placeholder="القسط الشهري">
+    </div>
+    <input id="pname" placeholder="اسم ولي الأمر">
+    <div class="row">
+      <input id="pphone" type="tel" placeholder="هاتف ولي الأمر">
+      <input id="pemail" type="email" placeholder="البريد الإلكتروني لولي الأمر (إن وُجد)">
+    </div>
+    <button id="addBtn" type="button">حفظ بيانات التلميذ</button>
+  </div>
+
+  <h2 id="studentsTitle">قائمة التلاميذ</h2>
+  <div class="row">
+    <input id="search" placeholder="البحث بالاسم أو اللقب">
+    <select id="filter">
+      <option value="">جميع المستويات الدراسية</option>
+      <option>القسم التحضيري</option><option>السنة الأولى</option><option>السنة الثانية</option><option>السنة الثالثة</option>
+      <option>السنة الرابعة</option><option>السنة الخامسة</option><option>السنة السادسة</option>
+    </select>
+  </div>
+  <div id="list"></div>
+  <div id="detail"></div>
+
+  <h2>أرشيف التلاميذ المغادرين</h2>
+  <div id="archive"></div>
+
+  <h2 id="expensesTitle">المصروفات</h2>
+  <select id="expCat">
+    <option>الإيجار</option><option>رواتب العاملين</option><option>الماء والكهرباء والإنترنت</option><option>مصروفات أخرى</option>
+  </select>
+  <input id="expTitle" placeholder="بيان المصروف بدقة">
+  <div class="row">
+    <input id="expAmount" type="number" min="1" placeholder="المبلغ">
+    <input id="expDate" type="date">
+  </div>
+  <button id="expBtn" type="button">إضافة المصروف</button>
+
+  <h3>إضافة مصاريف معلمي السوايع</h3>
+  <input id="teacherName" placeholder="اسم المعلم">
+  <div class="row">
+    <input id="hourlyRate" type="number" min="1" placeholder="سعر الساعة">
+    <input id="hoursWorked" type="number" min="1" placeholder="عدد الساعات">
+  </div>
+  <select id="expenseMonth">
+    <option value="9">سبتمبر</option><option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+    <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option><option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option>
+  </select>
+  <button id="addTeacherExpenseBtn" type="button">احتساب وإضافة مصاريف المعلم</button>
+
+  <div id="expenses"></div>
+
+  <h2 id="statementTitle">كشف الحساب: سجل الإيرادات والمصروفات</h2>
+  <div id="statement"></div>
+  <button class="green" id="statementPdfBtn" type="button">تنزيل كشف الحساب (PDF)</button>
+  <button class="wa" id="statementShareBtn" type="button">إرسال كشف الحساب (PDF)</button>
+
+  <h2 id="monthsTitle">حالة سداد الأشهر</h2>
+  <div id="monthsTable"></div>
+  <button class="green" id="monthsPdfBtn" type="button">تنزيل جدول سداد الأشهر (PDF)</button>
+  <button class="wa" id="monthsShareBtn" type="button">إرسال جدول سداد الأشهر (PDF)</button>
+  <button class="green" id="pdfAllBtn" type="button">تنزيل نسخة شاملة (PDF)</button>
+  <button class="green" id="excelBtn" type="button">تنزيل نسخة (Excel)</button>
+  <button class="grey" id="logoutBtn" type="button">تسجيل الخروج</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const YEAR = "2026-2027";
+const LOGO = "att.F5LNgyX7WFJJzQA4OrRPfx06DVlRSjmK51BGjj5N8xI.jpeg";
+const MONTHS = [[9,"سبتمبر"], [10,"أكتوبر"], [11,"نوفمبر"], [12,"ديسمبر"], [1,"يناير"], [2,"فبراير"], [3,"مارس"], [4,"أبريل"], [5,"مايو"], [6,"يونيو"]];
+const monthDateMap = {9: "2026-09-01", 10: "2026-10-01", 11: "2026-11-01", 12: "2026-12-01", 1: "2027-01-01", 2: "2027-02-01", 3: "2027-03-01", 4: "2027-04-01", 5: "2027-05-01", 6: "2027-06-01"};
+
+const el = id => document.getElementById(id);
+if(!window.supabase) { el("msg").textContent = "تعذّر تحميل مكتبة الربط، يرجى إعادة فتح الصفحة."; }
+
+const db = window.supabase.createClient(
+  "https://epffoujzgyczppaktbpf.supabase.co",
+  "sb_publishable_KTw6JVFYce6aunGUMdKXMw_jVcTIMZp"
+);
+
+let students = [], payments = [], charges = [], expenses = [], current = null, receiptText = "", invoice = null;
+let preparedStatement = null, preparedStudent = null, preparedMonths = null;
+
+const sum = (a, f) => a.reduce((s, x) => s + Number(f(x) || 0), 0);
+const activeStudents = () => students.filter(s => s.active !== false);
+const findStudent = id => students.find(s => String(s.id) === String(id));
+const esc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const validDate = v => {
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+};
+const monthName = m => (MONTHS.find(x => x[0] == m) || [m])[1];
+
+function makeReceiptNo() {
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const rand = String(Math.floor(1000 + Math.random() * 9000));
+  return `MSR-${stamp}-${rand}`;
+}
+
+function dueMonths() {
+  const now = new Date();
+  if(now < new Date(2026, 8, 1)) return [];
+  if(now > new Date(2027, 5, 30)) return MONTHS;
+  const m = now.getMonth() + 1, out = [];
+  for(const mn of MONTHS) { out.push(mn); if(mn[0] === m) break; }
+  return out;
+}
+
+function paidOf(s) {
+  return sum(payments.filter(p => p.student_id == s.id), p => p.amount_paid)
+       + sum(charges.filter(c => c.student_id == s.id), c => c.amount_paid);
+}
+
+function dueToDate(s) {
+  let total = 0;
+  dueMonths().forEach(mn => {
+    const p = payments.find(x => x.student_id == s.id && x.month == mn[0]);
+    const rest = Number(s.monthly_fee) - (p ? Number(p.amount_paid) : 0);
+    if(rest > 0) total += rest;
+  });
+  charges.filter(c => c.student_id == s.id).forEach(c => {
+    const rest = Number(c.amount_due) - Number(c.amount_paid);
+    if(rest > 0) total += rest;
+  });
+  return total;
+}
+
+async function doLogin() {
+  el("msg").textContent = "جارٍ التحقق من بيانات الدخول...";
+  const { data, error } = await db.auth.signInWithPassword({
+    email: el("email").value.trim(),
+    password: el("pass").value
+  });
+  if(error) { el("msg").textContent = error.message; return; }
+  await start(data.user);
+}
+
+async function start(user) {
+  if(!user) return;
+  const { data: profile, error } = await db.from("profiles").select("*").eq("id", user.id).single();
+  if(error || !profile) { el("msg").textContent = "لا تملك صلاحية الوصول إلى هذا النظام."; return; }
+  el("msg").textContent = "";
+  el("loginBox").style.display = "none";
+  el("app").style.display = "block";
+  el("who").textContent = `الحساب: ${user.email} | الصلاحية: ${profile.role}`;
+  if(!el("expDate").value) el("expDate").value = today();
+  await load();
+}
+
+async function load() {
+  const [st, py, ch, ex] = await Promise.all([
+    db.from("students").select("*").order("level").order("last_name").order("first_name"),
+    db.from("payments").select("*").eq("school_year", YEAR),
+    db.from("charges").select("*").eq("school_year", YEAR),
+    db.from("expenses").select("*").order("spent_at", { ascending: false })
+  ]);
+  students = st.data || [];
+  payments = py.data || [];
+  charges  = ch.data || [];
+  expenses = ex.data || [];
+  preparedStatement = preparedStudent = preparedMonths = null;
+  el("statementShareBtn").textContent = "إرسال كشف الحساب (PDF)";
+  el("monthsShareBtn").textContent = "إرسال جدول سداد الأشهر (PDF)";
+  render(); renderArchive(); renderExpenses(); renderTotals(); renderStatement(); renderMonths();
+  if(current) detail(current);
+}
+
+function renderTotals() {
+  const inc = sum(payments, p => p.amount_paid) + sum(charges, c => c.amount_paid);
+  const due = sum(activeStudents(), s => dueToDate(s));
+  const out = sum(expenses.filter(e => e.spent_at >= "2026-09-01" && e.spent_at <= "2027-06-30"), e => e.amount);
+  el("totals").innerHTML =
+    `<div class='stat'>إجمالي الإيرادات<b>${inc} دينار</b></div>` +
+    `<div class='stat'>المستحقات المتأخرة حتى اليوم<b>${due} دينار</b></div>` +
+    `<div class='stat'>إجمالي مصروفات السنة الدراسية<b>${out} دينار</b></div>` +
+    `<div class='stat'>الرصيد المتبقي<b>${inc - out} دينار</b></div>`;
+}
+
+function renderMonths() {
+  const list = activeStudents();
+  let h = "<table><tr><th>الشهر</th><th>عدد التلاميذ</th><th>مسدد بالكامل</th><th>مسدد جزئيًا</th><th>غير مسدد</th></tr>";
+  MONTHS.forEach(mn => {
+    let full = 0, partial = 0, none = 0;
+    list.forEach(s => {
+      const p = payments.find(x => x.student_id == s.id && x.month == mn[0]);
+      const paid = p ? Number(p.amount_paid) : 0;
+      if(paid >= Number(s.monthly_fee)) full++;
+      else if(paid > 0) partial++;
+      else none++;
+    });
+    h += `<tr><td>${mn[1]}</td><td>${list.length}</td><td class='plus'>${full}</td><td>${partial}</td><td class='minus'>${none}</td></tr>`;
+  });
+  el("monthsTable").innerHTML = h + "</table>";
+}
+
+function renderStatement() {
+  const rows = [];
+  payments.forEach(p => {
+    if(Number(p.amount_paid) <= 0) return;
+    const s = findStudent(p.student_id);
+    rows.push({ date: p.paid_at || "", label: `سداد قسط شهر ${monthName(p.month)}${s ? ` - ${esc(s.last_name)} ${esc(s.first_name)}`: ""}`, amount: Number(p.amount_paid) });
+  });
+  charges.forEach(c => {
+    if(Number(p.amount_paid) <= 0) return;
+    const s = findStudent(c.student_id);
+    rows.push({ date: c.paid_at || "", label: `سداد ${esc(c.kind)}${s ? ` - ${esc(s.last_name)} ${esc(s.first_name)}`: ""}`, amount: Number(p.amount_paid) });
+  });
+  expenses.forEach(e => {
+    if(e.spent_at < "2026-09-01" || e.spent_at > "2027-06-30") return;
+    rows.push({ date: e.spent_at || "", label: `${esc(e.category)}${e.note ? `: ${esc(e.note)}`: ""}`, amount: -Number(e.amount) });
+  });
+  rows.sort((a, b) => (a.date || "~").localeCompare(b.date || "~"));
+
+  if(!rows.length) { 
+    el("statement").innerHTML = "<p>لا توجد قيود مالية مسجلة حتى الآن.</p>"; 
+    return; 
+  }
+
+  let balance = 0, totalIn = 0, totalOut = 0;
+  let h = "<table><tr><th>التاريخ</th><th>البيان</th><th>الإيراد</th><th>المصروف</th><th>الرصيد</th></tr>";
+  rows.forEach(r => {
+    balance += r.amount;
+    if(r.amount > 0) totalIn += r.amount; else totalOut += -r.amount;
+    h += `<tr><td>${r.date || "غير محدد"}</td><td>${r.label}</td>` +
+       `<td class='plus'>${r.amount > 0 ? "+" + r.amount : ""}</td>` +
+       `<td class='minus'>${r.amount < 0 ? r.amount : ""}</td>` +
+       `<td><b>${balance}</b></td></tr>`;
+  });
+  h += `<tr class='totalRow'><td colspan='2'>الإجمالي</td><td class='plus'>+${totalIn}</td><td class='minus'>-${totalOut}</td><td>${balance} دينار</td></tr></table>`;
+  h += `<div class='stats' style='margin-top:10px'>` +
+       `<div class='stat'>إجمالي الإيرادات<b>${totalIn} دينار</b></div>` +
+       `<div class='stat'>إجمالي المصروفات<b>${totalOut} دينار</b></div>` +
+       `<div class='stat'>الرصيد النهائي<b>${balance} دينار</b></div></div>`;
+
+  el("statement").innerHTML = h;
+}
+
+function render() {
+  const q = el("search").value.trim().toLowerCase(), f = el("filter").value;
+  const rows = activeStudents().filter(s => {
+    const full = `${s.first_name} ${s.last_name} ${s.last_name} ${s.first_name}`.toLowerCase();
+    return (!f || s.level == f) && (!q || full.includes(q));
+  });
+  el("list").innerHTML = rows.map(studentCard).join("") || "<p>لا توجد نتائج مطابقة.</p>";
+  bindCards(el("list"));
+}
+
+function renderArchive() {
+  const old = students.filter(s => s.active === false);
+  el("archive").innerHTML = old.map(studentCard).join("") || "<p>الأرشيف خالٍ.</p>";
+  bindCards(el("archive"));
+}
+
+function studentCard(s) {
+  return `<div class='student' data-id='${s.id}'><b>${esc(s.last_name)} ${esc(s.first_name)}</b> | ${esc(s.level)}<br>` +
+    `<small>القسط الشهري: ${s.monthly_fee} دينار<br>إجمالي المسدد: ${paidOf(s)} دينار<br>المستحق حتى اليوم: ${dueToDate(s)} دينار` +
+    `${s.parent_name ? `<br>ولي الأمر: ${esc(s.parent_name)}` : ""}${s.parent_phone ? ` | ${esc(s.parent_phone)}` : ""}</small></div>`;
+}
+
+function bindCards(box) {
+  box.querySelectorAll(".student").forEach(d => d.onclick = () => detail(d.getAttribute("data-id")));
+}
+
+function debt(s) {
+  const lines = []; let total = 0;
+  dueMonths().forEach(mn => {
+    const p = payments.find(x => x.student_id == s.id && x.month == mn[0]);
+    const rest = Number(s.monthly_fee) - (p ? Number(p.amount_paid) : 0);
+    if(rest > 0) { lines.push(`شهر ${mn[1]}: ${rest} دينار`); total += rest; }
+  });
+  charges.filter(c => c.student_id == s.id).forEach(c => {
+    const rest = Number(c.amount_due) - Number(c.amount_paid);
+    if(rest > 0) { lines.push(`${c.kind}: ${rest} دينار`); total += rest; }
+  });
+  return { lines, total };
+}
+
+function detail(id) {
+  current = id;
+  const s = findStudent(id); if(!s) return;
+  const d = debt(s);
+  let h = `<h2>${esc(s.last_name)} ${esc(s.first_name)} | ${esc(s.level)}${s.active === false ? " (في الأرشيف)" : ""}</h2>`;
+  h += `<p>إجمالي المسدد: <b>${paidOf(s)} دينار</b><br>المستحق حتى اليوم: <b>${d.total} دينار</b></p>`;
+  h += `<h3>بيانات ولي الأمر</h3><input id='epname' value='${esc(s.parent_name || "")}' placeholder='اسم ولي الأمر'>` +
+     `<div class='row'><input id='epphone' value='${esc(s.parent_phone || "")}' placeholder='هاتف ولي الأمر'>` +
+     `<input id='epemail' value='${esc(s.parent_email || "")}' placeholder='البريد الإلكتروني لولي الأمر'></div>` +
+     `<button id='saveParentBtn' type='button'>حفظ بيانات ولي الأمر</button>`;
+  h += `<h3>المستحقات المتأخرة حتى اليوم: ${d.total} دينار</h3>`;
+  h += d.lines.length ? `<div class='item'>${d.lines.map(esc).join("<br>")}</div>` : "<p>لا توجد مستحقات متأخرة حتى اليوم.</p>";
+  h += `<div class='row'><button class='wa' id='debtWaBtn' type='button'>إرسال المستحقات عبر واتساب</button><button class='mail' id='debtMailBtn' type='button'>إرسال المستحقات بالبريد الإلكتروني</button></div>`;
+  h += `<div class='row'><button class='green' id='studentPdfBtn' type='button'>تنزيل كشف حساب التلميذ (PDF)</button><button class='wa' id='studentShareBtn' type='button'>إرسال كشف حساب التلميذ (PDF)</button></div>`;
+  h += `<h3>سداد الأقساط الشهرية</h3><div class='months'>`;
+  MONTHS.forEach(mn => {
+    const p = payments.find(x => x.student_id == id && x.month == mn[0]);
+    const paid = p ? Number(p.amount_paid) : 0;
+    const cls = paid >= s.monthly_fee ? "paid" : (paid > 0 ? "partial" : "");
+    h += `<button type='button' class='month ${cls}' data-month='${mn[0]}' data-name='${mn[1]}'>${mn[1]}<br>${paid} / ${s.monthly_fee} دينار${p && p.paid_at ? `<br><small>${p.paid_at}</small>` : ""}</button>`;
+  });
+  h += `</div><h3>رسوم إضافية</h3>`;
+  const my = charges.filter(c => c.student_id == id);
+  if(my.length) {
+    my.forEach(c => {
+      const cls = Number(c.amount_paid) >= Number(c.amount_due) ? "paid" : (Number(c.amount_paid) > 0 ? "partial" : "");
+      h += `<div class='item ${cls}' data-charge='${c.id}'><b>${esc(c.kind)}</b>: ${c.amount_paid} / ${c.amount_due} دينار${c.paid_at ? `<br><small>تاريخ السداد: ${c.paid_at}</small>` : ""}<br><small>انقر لتسجيل السداد</small></div>`;
+    });
+  } else h += "<p>لا توجد رسوم إضافية مسجلة.</p>";
+  h += `<div class='row'><select id='kind'><option>الترسيم</option><option>المئزر المدرسي</option><option>اللوازم المدرسية</option><option>الكتب</option><option>الحفل الختامي</option></select><input id='kindAmount' type='number' min='1' placeholder='المبلغ'></div>`;
+  h += `<button id='addChargeBtn' type='button'>إضافة الرسم إلى التلميذ</button>`;
+  h += s.active === false ? `<button id='restoreBtn' type='button'>إعادة التلميذ إلى القائمة النشطة</button>` : `<button class='red' id='archiveBtn' type='button'>نقل التلميذ إلى الأرشيف</button>`;
+  el("detail").innerHTML = h;
+
+  el("saveParentBtn").onclick = saveParent;
+  el("debtWaBtn").onclick = sendDebtWA;
+  el("debtMailBtn").onclick = sendDebtMail;
+  el("studentPdfBtn").onclick = downloadStudentPDF;
+  el("studentShareBtn").onclick = shareStudentPDF;
+  el("addChargeBtn").onclick = addCharge;
+  if(el("restoreBtn")) el("restoreBtn").onclick = () => setActive(true);
+  if(el("archiveBtn")) el("archiveBtn").onclick = () => setActive(false);
+  el("detail").querySelectorAll("[data-month]").forEach(b => b.onclick = () => payMonth(Number(b.dataset.month), b.dataset.name));
+  el("detail").querySelectorAll("[data-charge]").forEach(b => b.onclick = () => payCharge(b.dataset.charge));
+}
+
+async function saveParent() {
+  const { error } = await db.from("students").update({
+    parent_name: el("epname").value.trim() || null,
+    parent_phone: el("epphone").value.trim() || null,
+    parent_email: el("epemail").value.trim() || null
+  }).eq("id", current);
+  if(error) return alert(error.message);
+  alert("تم حفظ بيانات ولي الأمر بنجاح.");
+  await load();
+}
+
+async function setActive(v) {
+  if(!confirm(v ? "هل تؤكد إعادة التلميذ إلى القائمة النشطة؟" : "هل تؤكد نقل التلميذ إلى أرشيف المغادرين؟")) return;
+  const { error } = await db.from("students").update({ active: v }).eq("id", current);
+  if(error) return alert(error.message);
+  await load();
+}
+
+function phoneIntl(p) {
+  let n = (p || "").replace(/\D/g, "");
+  if(n.startsWith("00")) n = n.slice(2);
+  if(n.length === 8) n = "216" + n;
+  return n;
+}
+
+function debtMessage(s) {
+  const d = debt(s);
+  return `السلام عليكم ورحمة الله وبركاته، السيد/السيدة ${s.parent_name || "ولي الأمر الكريم"}\nالمدرسة الابتدائية الخاصة المسار\nالسنة الدراسية: ${YEAR}\n` +
+    `التلميذ: ${s.last_name} ${s.first_name} (${s.level})\n` +
+    (d.total > 0 ? `بيان المستحقات المتأخرة حتى اليوم:\n${d.lines.join("\n")}\nالإجمالي: ${d.total} دينار` : "لا توجد مستحقات متأخرة حتى اليوم. شاكرين تعاونكم.");
+}
+
+function sendDebtWA() {
+  const s = findStudent(current), n = phoneIntl(s.parent_phone);
+  if(!n) return alert("يرجى إدخال رقم هاتف ولي الأمر وحفظه أولًا.");
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(debtMessage(s))}`, "_blank");
+}
+
+function sendDebtMail() {
+  const s = findStudent(current);
+  if(!s.parent_email) return alert("يرجى إدخال البريد الإلكتروني لولي الأمر وحفظه أولًا.");
+  location.href = `mailto:${s.parent_email}?subject=${encodeURIComponent(`بيان المستحقات - ${s.last_name} ${s.first_name}`)}&body=${encodeURIComponent(debtMessage(s))}`;
+}
+
+async function addCharge() {
+  const amount = Number(el("kindAmount").value);
+  if(!(amount > 0)) return alert("يرجى إدخال مبلغ أكبر من الصفر.");
+  const { error } = await db.from("charges").upsert({ student_id: current, school_year: YEAR, kind: el("kind").value, amount_due: amount }, { onConflict: "student_id,school_year,kind" });
+  if(error) return alert(error.message);
+  await load();
+}
+
+function askDate(oldDate) {
+  const d = prompt("تاريخ السداد (YYYY-MM-DD)", oldDate || today());
+  if(d === null) return null;
+  const t = d.trim();
+  if(!validDate(t)) { alert("التاريخ غير صحيح. الصيغة المطلوبة: 2026-12-25"); return null; }
+  return t;
+}
+
+async function payMonth(m, name) {
+  const s = findStudent(current);
+  const p = payments.find(x => x.student_id == current && x.month == m);
+  const v = prompt(`أدخل المبلغ المسدد لشهر ${name}:`, p ? p.amount_paid : s.monthly_fee);
+  if(v === null || !(Number(v) >= 0)) return;
+  let d = null;
+  if(Number(v) > 0) { d = askDate(p ? p.paid_at : null); if(!d) return; }
+  const { error } = await db.from("payments").upsert({
+    student_id: current, school_year: YEAR, month: m, amount_due: s.monthly_fee, amount_paid: Number(v) || 0, paid_at: d
+  }, { onConflict: "student_id,school_year,month" });
+  if(error) return alert(error.message);
+  await load();
+  if(Number(v) > 0) showReceipt(s, "قسط شهر " + name, Number(v), d);
+}
+
+async function payCharge(id) {
+  const s = findStudent(current);
+  const c = charges.find(x => x.id == id);
+  const v = prompt(`أدخل المبلغ المسدد لـ (${c.kind}):`, c.amount_paid || c.amount_due);
+  if(v === null || !(Number(v) >= 0)) return;
+  let d = null;
+  if(Number(v) > 0) { d = askDate(c.paid_at); if(!d) return; }
+  const { error } = await db.from("charges").update({ amount_paid: Number(v) || 0, paid_at: d }).eq("id", id);
+  if(error) return alert(error.message);
+  await load();
+  if(Number(v) > 0) showReceipt(s, c.kind, Number(v), d);
+}
+
+function showReceipt(s, label, amount, dateStr) {
+  const receiptNo = makeReceiptNo();
+  const printedAt = today();
+  invoice = { s, label, amount, date: dateStr, printedAt, receiptNo };
+  receiptText = `إيصال سداد رسمي - المدرسة الابتدائية الخاصة المسار\nرقم الإيصال: ${receiptNo}\nالسنة الدراسية: ${YEAR}\n` +
+    (s.parent_name ? `ولي الأمر: ${s.parent_name}\n` : "") +
+    `التلميذ: ${s.last_name} ${s.first_name} (${s.level})\n${label}: ${amount} دينار\nتاريخ السداد: ${dateStr}\nتاريخ الطباعة: ${printedAt}`;
+  el("receipt").style.display = "block";
+  el("receipt").innerHTML = `<img src='${LOGO}' alt=''><h2>المدرسة الابتدائية الخاصة المسار</h2><p>السنة الدراسية: ${YEAR}</p><h3>إيصال سداد رسمي</h3>` +
+    `<div class='receipt-meta'><span>رقم الإيصال: <b>${esc(receiptNo)}</b></span><span>تاريخ السداد: <b>${esc(dateStr)}</b></span><span>تاريخ الطباعة: <b>${esc(printedAt)}</b></span></div>` +
+    (s.parent_name ? `<p>ولي الأمر: <b>${esc(s.parent_name)}</b></p>` : "") +
+    `<p>التلميذ: <b>${esc(s.last_name)} ${esc(s.first_name)}</b> (${esc(s.level)})</p>` +
+    `<p>${esc(label)}: <b>${amount} دينار</b></p>` +
+    `<button class='green' id='downloadBtn' type='button'>تنزيل الإيصال</button>` +
+    `<button class='wa' id='shareBtn' type='button'>مشاركة الإيصال مع ولي الأمر</button>` +
+    `<button id='printBtn' type='button'>طباعة / حفظ PDF</button>` +
+    `<button class='mail' id='receiptMailBtn' type='button'>إرسال الإيصال بالبريد الإلكتروني</button>`;
+  el("downloadBtn").onclick = downloadInvoice;
+  el("shareBtn").onclick = shareInvoice;
+  el("printBtn").onclick = () => window.print();
+  el("receiptMailBtn").onclick = sendReceiptMail;
+}
+
+function makeInvoiceBlob(done) {
+  const c = document.createElement("canvas"); c.width = 900; c.height = 1050;
+  const x = c.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 900, 1050);
+  x.strokeStyle = "#0b4fa3"; x.lineWidth = 6; x.strokeRect(25, 25, 850, 1000);
+  x.textAlign = "center";
+  const img = new Image();
+  const draw = () => {
+    x.fillStyle = "#0b4fa3"; x.font = "bold 44px sans-serif"; x.fillText("المدرسة الابتدائية الخاصة المسار", 450, 410);
+    x.font = "32px sans-serif"; x.fillText(`السنة الدراسية: ${YEAR}`, 450, 465);
+    x.fillStyle = "#000"; x.font = "bold 40px sans-serif"; x.fillText("إيصال سداد رسمي", 450, 535);
+    x.font = "26px sans-serif"; x.fillStyle = "#334155";
+    x.fillText(`رقم الإيصال: ${invoice.receiptNo}   |   تاريخ السداد: ${invoice.date}`, 450, 590);
+    x.fillText(`تاريخ الطباعة: ${invoice.printedAt || today()}`, 450, 635);
+    x.font = "34px sans-serif"; x.fillStyle = "#000"; let y = 715;
+    if(invoice.s.parent_name) { x.fillText(`ولي الأمر: ${invoice.s.parent_name}`, 450, y); y += 75; }
+    x.fillText(`التلميذ: ${invoice.s.last_name} ${invoice.s.first_name}`, 450, y); y += 75;
+    x.fillText(`المستوى: ${invoice.s.level}`, 450, y); y += 75;
+    x.fillStyle = "#0b4fa3"; x.font = "bold 40px sans-serif"; x.fillText(`${invoice.label}: ${invoice.amount} دينار`, 450, y);
+
+    c.toBlob(b => done(b), "image/png");
+  };
+  img.onload = () => { x.drawImage(img, 300, 40, 300, 300); draw(); };
+  img.onerror = draw;
+  img.src = LOGO;
+}
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function downloadInvoice() { makeInvoiceBlob(b => saveBlob(b, `إيصال-${invoice.receiptNo}-${invoice.s.last_name}.png`)); }
+function shareInvoice() {
+  makeInvoiceBlob(async b => {
+    const f = new File([b], `إيصال-${invoice.receiptNo}.png`, { type: "image/png" });
+    if(navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: "إيصال سداد رسمي", text: receiptText }); } catch(e) {}
+    } else { alert("المشاركة المباشرة غير متاحة في هذا المتصفح؛ سيتم تنزيل الإيصال."); downloadInvoice(); }
+  });
+}
+function sendReceiptMail() {
+  const s = findStudent(current);
+  if(!s.parent_email) return alert("لا يوجد بريد إلكتروني مسجل لولي الأمر.");
+  location.href = `mailto:${s.parent_email}?subject=${encodeURIComponent(`إيصال سداد رسمي (${invoice.receiptNo}) - المدرسة الابتدائية الخاصة المسار`)}&body=${encodeURIComponent(receiptText)}`;
+}
+
+async function addExpense() {
+  const cat = el("expCat").value, note = el("expTitle").value.trim(), amt = Number(el("expAmount").value), dt = el("expDate").value || today();
+  if(cat === "مصروفات أخرى" && !note) return alert("يرجى توضيح بيان المصروف.");
+  if(!(amt > 0)) return alert("يرجى إدخال مبلغ أكبر من الصفر.");
+  if(!validDate(dt)) return alert("التاريخ غير صحيح.");
+  const { error } = await db.from("expenses").insert({ category: cat, note: note || null, amount: amt, spent_at: dt });
+  if(error) return alert(error.message);
+  el("expTitle").value = ""; el("expAmount").value = ""; el("expDate").value = today();
+  await load();
+}
+
+async function addTeacherExpense() {
+  const name = el("teacherName").value.trim();
+  const rate = Number(el("hourlyRate").value);
+  const hours = Number(el("hoursWorked").value);
+  const month = Number(el("expenseMonth").value);
+  if (!name || rate <= 0 || hours <= 0) return alert("يرجى إدخال اسم المعلم، سعر الساعة، وعدد الساعات.");
+  const amount = rate * hours;
+  const note = `${name} | ${hours} ساعة × ${rate} دينار (${monthName(month)})`;
+  const spent_at = monthDateMap[month] || today();
+  const { error } = await db.from("expenses").insert({
+     category: "راتب معلم بالساعة",
+     note: note,
+     amount: amount,
+     spent_at: spent_at
+  });
+  if (error) return alert(error.message);
+  el("teacherName").value = "";
+  el("hourlyRate").value = "";
+  el("hoursWorked").value = "";
+  await load();
+  alert("تم احتساب وإضافة مصاريف المعلم.");
+}
+
+function renderExpenses() {
+  el("expenses").innerHTML = expenses.map(e => {
+    let details = e.note ? esc(e.note) : "";
+    return `<div class='item' data-exp='${e.id}'><b>${esc(e.category)}</b>${details ? `<br><small>${details}</small>` : ""}: <b>${e.amount} دينار</b><br><small>${e.spent_at} | انقر للحذف</small></div>`;
+  }).join("") || "<p>لا توجد مصروفات مسجلة.</p>";
+  el("expenses").querySelectorAll("[data-exp]").forEach(d => d.onclick = () => delExpense(d.dataset.exp));
+}
+
+async function delExpense(id) {
+  if(!confirm("هل تؤكد حذف هذا المصروف؟")) return;
+  const { error } = await db.from("expenses").delete().eq("id", id);
+  if(error) return alert(error.message);
+  await load();
+}
+
+function downloadExcel() {
+  if(!window.XLSX) return alert("تعذّر تحميل مكتبة Excel.");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(students.map(s => ({
+    "اللقب": s.last_name, "الاسم": s.first_name, "المستوى": s.level, "القسط الشهري": Number(s.monthly_fee),
+    "ولي الأمر": s.parent_name || "", "الهاتف": s.parent_phone || "", "البريد الإلكتروني": s.parent_email || "",
+    "الحالة": s.active === false ? "في الأرشيف" : "مقيد", "إجمالي المسدد": paidOf(s), "المستحق حتى اليوم": dueToDate(s)
+  }))), "التلاميذ");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expenses.map(e => ({
+    "التاريخ": e.spent_at, "البند": e.category, "البيان": e.note || "", "المبلغ": Number(e.amount)
+  }))), "المصروفات");
+  XLSX.writeFile(wb, `حسابات-المدرسة-${today()}.xlsx`);
+}
+
+async function htmlToPDF(innerHTML) {
+  if(!window.html2canvas || !window.jspdf) return alert("مكتبة تصدير PDF غير متاحة.");
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;left:-9999px;top:0;width:800px;background:#fff;color:#0f2a5c;padding:24px;direction:rtl";
+  box.innerHTML = innerHTML;
+  document.body.appendChild(box);
+  try {
+    const canvas = await html2canvas(box, { scale: 1.5, useCORS: true, backgroundColor: "#fff" });
+    const pdf = new window.jspdf.jsPDF("p","mm","a4");
+    const imgW = 190, imgH = canvas.height * imgW / canvas.width, img = canvas.toDataURL("image/jpeg", 0.92);
+    pdf.addImage(img, "JPEG", 10, 10, imgW, imgH);
+    let rem = imgH - 277;
+    while(rem > 0) { pdf.addPage(); pdf.addImage(img, "JPEG", 10, 10 - (imgH - rem), imgW, imgH); rem -= 277; }
+    return pdf.output("blob");
+  } finally { box.remove(); }
+}
+
+function docHead(title) {
+  return `<div style='text-align:center'><img src='${LOGO}' style='width:140px;height:140px;object-fit:contain'>` +
+    `<h1 style='color:#0b4fa3'>المدرسة الابتدائية الخاصة المسار</h1><h2>${title}</h2><p>السنة الدراسية: ${YEAR} | المرجع: ${makeReceiptNo()} | تاريخ الإصدار: ${today()}</p></div>`;
+}
+
+async function shareFile(blob, name, title, text) {
+  const f = new File([blob], name, { type: "application/pdf" });
+  if(navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title, text }); } catch(e) { if(e.name !== "AbortError") alert(e.message); }
+  } else { alert("المشاركة المباشرة غير متاحة في هذا المتصفح؛ سيتم تنزيل الملف."); saveBlob(blob, name); }
+}
+
+async function downloadStatementPDF() { const b = await htmlToPDF(docHead("كشف الحساب") + el("statement").innerHTML); if(b) saveBlob(b, `كشف-الحساب-${YEAR}.pdf`); }
+async function shareStatementPDF() {
+  if(preparedStatement) return shareFile(preparedStatement, `كشف-الحساب-${YEAR}.pdf`, "كشف الحساب", "كشف حساب المدرسة");
+  el("statementShareBtn").textContent = "جارٍ إعداد الملف...";
+  preparedStatement = await htmlToPDF(docHead("كشف الحساب") + el("statement").innerHTML);
+  el("statementShareBtn").textContent = preparedStatement ? "انقر مرة أخرى للإرسال" : "إرسال كشف الحساب (PDF)";
+}
+async function downloadMonthsPDF() { const b = await htmlToPDF(docHead("حالة سداد الأشهر") + el("monthsTable").innerHTML); if(b) saveBlob(b, `جدول-سداد-الأشهر-${YEAR}.pdf`); }
+async function shareMonthsPDF() {
+  if(preparedMonths) return shareFile(preparedMonths, `جدول-سداد-الأشهر-${YEAR}.pdf`, "حالة سداد الأشهر", "جدول سداد الأشهر");
+  el("monthsShareBtn").textContent = "جارٍ إعداد الملف...";
+  preparedMonths = await htmlToPDF(docHead("حالة سداد الأشهر") + el("monthsTable").innerHTML);
+  el("monthsShareBtn").textContent = preparedMonths ? "انقر مرة أخرى للإرسال" : "إرسال جدول سداد الأشهر (PDF)";
+}
+
+function studentStatementHTML(s) {
+  const due = dueMonths().map(m => m[0]);
+  let h = docHead("كشف حساب التلميذ") + `<p>التلميذ: <b>${esc(s.last_name)} ${esc(s.first_name)}</b> | ${esc(s.level)}</p>`;
+  h += "<table><tr><th>البند</th><th>المستحق</th><th>المسدد</th><th>المتبقي</th><th>التاريخ</th><th>الحالة</th></tr>";
+  MONTHS.forEach(mn => {
+    const p = payments.find(x => x.student_id == s.id && x.month == mn[0]);
+    const paid = p ? Number(p.amount_paid) : 0, rest = Number(s.monthly_fee) - paid;
+    const state = rest <= 0 ? "مسدد" : (due.includes(mn[0]) ? "متأخر" : "لم يحل أجله");
+    h += `<tr><td>شهر ${mn[1]}</td><td>${s.monthly_fee}</td><td class='plus'>${paid}</td><td class='minus'>${Math.max(rest, 0)}</td><td>${p && p.paid_at || "-"}</td><td>${state}</td></tr>`;
+  });
+  return h + "</table>";
+}
+async function downloadStudentPDF() { const s = findStudent(current); const b = await htmlToPDF(studentStatementHTML(s)); if(b) saveBlob(b, `كشف-${s.last_name}-${s.first_name}.pdf`); }
+async function shareStudentPDF() {
+  const s = findStudent(current);
+  if(preparedStudent && preparedStudent.id == current) return shareFile(preparedStudent.blob, `كشف-${s.last_name}-${s.first_name}.pdf`, "كشف حساب التلميذ", "");
+  el("studentShareBtn").textContent = "جارٍ إعداد الملف...";
+  const b = await htmlToPDF(studentStatementHTML(s));
+  preparedStudent = b ? { id: current, blob: b } : null;
+  el("studentShareBtn").textContent = b ? "انقر مرة أخرى للإرسال" : "إرسال كشف حساب التلميذ (PDF)";
+}
+
+async function downloadAllPDF() {
+  let h = docHead("التقرير الشامل") + `<h2>الإجماليات</h2><div class='stats'>${el("totals").innerHTML}</div><h2>حالة سداد الأشهر</h2>${el("monthsTable").innerHTML}<h2>كشف الحساب</h2>${el("statement").innerHTML}`;
+  const b = await htmlToPDF(h); if(b) saveBlob(b, `التقرير-الشامل-${today()}.pdf`);
+}
+
+el("menuBtn").onclick = e => { e.stopPropagation(); el("menu").style.display = el("menu").style.display === "block" ? "none" : "block"; };
+document.addEventListener("click", e => { if(!el("menu").contains(e.target) && e.target !== el("menuBtn")) el("menu").style.display = "none"; });
+el("menu").querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+  const id = b.dataset.go; el("menu").style.display = "none";
+  if(id === "addPanel") el("addPanel").style.display = "block";
+  el(id).scrollIntoView({ behavior: "smooth" });
+});
+
+el("loginBtn").onclick = doLogin;
+el("addBtn").onclick = async () => {
+  const fn = el("fn").value.trim(), ln = el("ln").value.trim(), fee = Number(el("fee").value);
+  if(!fn || !ln || !(fee > 0)) return alert("يرجى استكمال الاسم واللقب والقسط الشهري.");
+  const { error } = await db.from("students").insert({
+    first_name: fn, last_name: ln, level: el("level").value, monthly_fee: fee,
+    parent_name: el("pname").value.trim() || null, parent_phone: el("pphone").value.trim() || null, parent_email: el("pemail").value.trim() || null
+  });
+  if(error) return alert(error.message);
+  ["fn","ln","fee","pname","pphone","pemail"].forEach(i => el(i).value = "");
+  await load(); alert("تمت إضافة التلميذ بنجاح.");
+};
+el("expBtn").onclick = addExpense;
+el("addTeacherExpenseBtn").onclick = addTeacherExpense;
+el("statementPdfBtn").onclick = downloadStatementPDF;
+el("statementShareBtn").onclick = shareStatementPDF;
+el("monthsPdfBtn").onclick = downloadMonthsPDF;
+el("monthsShareBtn").onclick = shareMonthsPDF;
+el("pdfAllBtn").onclick = downloadAllPDF;
+el("excelBtn").onclick = downloadExcel;
+el("search").oninput = render;
+el("filter").onchange = render;
+el("logoutBtn").onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+db.auth.getSession().then(({ data }) => { if(data?.session?.user) start(data.session.user); });
+</script>
+</body>
+</html>
+
